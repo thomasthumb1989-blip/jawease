@@ -70,7 +70,7 @@ export const Strings = {
     planTermsLifetime: 'One-time purchase',
     // Shown under the plans for whichever plan is selected.
     subscriptionTerms:
-      'This subscription renews automatically at the price shown above unless cancelled at least 24 hours before the end of the current period. Payment is charged to your Apple ID account. Manage or cancel in Settings > Apple ID > Subscriptions.',
+      'This subscription renews automatically at the price shown above unless cancelled at least 24 hours before the period ends. Payment is charged to your Apple ID. Manage in Settings > Apple ID > Subscriptions.',
     lifetimeTerms:
       'Lifetime is a single payment charged to your Apple ID account. It does not renew.',
   },

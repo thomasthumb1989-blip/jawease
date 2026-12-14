@@ -126,15 +126,16 @@ export default function PaywallScreen() {
   }, [offerings]);
 
   // Annual saving badge, worked out from the real App Store prices so it is
-  // true in every country. Rounded down so it can never overstate. No badge
-  // unless both plans are on sale and annual really is cheaper than 12 months.
+  // true in every country. Rounded to the nearest whole percent (owner's
+  // choice: 49.9% reads as 50%). No badge unless both plans are on sale and
+  // annual really is cheaper than 12 months.
   const annualBadge = useMemo<string | undefined>(() => {
     const monthly = packages?.find((p) => p.packageType === PACKAGE_TYPE.MONTHLY);
     const annual = packages?.find((p) => p.packageType === PACKAGE_TYPE.ANNUAL);
     if (!monthly || !annual) return undefined;
     const fullYear = monthly.product.price * 12;
     if (!(fullYear > 0) || !(annual.product.price < fullYear)) return undefined;
-    const percent = Math.floor((1 - annual.product.price / fullYear) * 100);
+    const percent = Math.round((1 - annual.product.price / fullYear) * 100);
     return percent >= 1 ? `SAVE ${percent}%` : undefined;
   }, [packages]);
 
@@ -446,16 +447,18 @@ export default function PaywallScreen() {
                 : Strings.paywall.subscriptionTerms}
             </Text>
           )}
+        </ScrollView>
 
+        {/* CTA */}
+        <View style={styles.footer}>
+          {/* Messages live in the fixed footer, not the scroll area: there
+              they sat below the fold and a failed purchase or an empty
+              restore looked like nothing had happened. */}
           {displayError && (
             <Caption style={{ color: theme.error, textAlign: 'center' }}>
               {displayError}
             </Caption>
           )}
-        </ScrollView>
-
-        {/* CTA */}
-        <View style={styles.footer}>
           {refreshing || productsUnavailable ? (
             // No purchase CTA when there is nothing to buy. The escape is a
             // full-width labelled button, not just the corner X, so a first-run
@@ -539,7 +542,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dismissX: { color: '#FFFFFF', fontSize: 16, fontWeight: '600' },
-  scrollContent: { padding: 24, paddingTop: 48, gap: 24 },
+  // gap 16 (was 24) so the payment terms fit on screen above the button on a
+  // standard iPhone instead of being cut off mid-sentence.
+  scrollContent: { padding: 24, paddingTop: 48, gap: 16 },
   benefits: { gap: 12 },
   benefitRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   checkIcon: { fontSize: 18, fontWeight: '700' },
