@@ -9,8 +9,10 @@ import { Config } from '@/src/constants/config';
 import type { SubscriptionStatus } from '@/src/types';
 
 // ─── Helpers ─────────────────────────────────────────────
+const ENTITLEMENT_ID = Config.revenueCat.entitlementId;
+
 function statusFromCustomerInfo(info: CustomerInfo): SubscriptionStatus {
-  const pro = info.entitlements.active['pro'];
+  const pro = info.entitlements.active[ENTITLEMENT_ID];
   // No entitlement, but the SDK answered — an ordinary non-paying user.
   if (!pro) return 'free';
   // isActive covers trial + paid
@@ -19,6 +21,11 @@ function statusFromCustomerInfo(info: CustomerInfo): SubscriptionStatus {
   return 'expired';
 }
 
+// What happened to a purchase attempt. 'not_unlocked' means the App Store
+// completed the purchase but the entitlement did not come back active — the
+// user has paid, so the UI must say so rather than stay silent.
+export type PurchaseResult = 'unlocked' | 'not_unlocked' | 'cancelled' | 'failed';
+
 // ─── Context shape ───────────────────────────────────────
 interface SubscriptionState {
   status: SubscriptionStatus;
@@ -26,7 +33,7 @@ interface SubscriptionState {
   loading: boolean;
   error: string | null;
   offerings: PurchasesOfferings | null;
-  purchase: (pkg: PurchasesPackage) => Promise<boolean>;
+  purchase: (pkg: PurchasesPackage) => Promise<PurchaseResult>;
   restore: () => Promise<boolean>;
   refresh: () => Promise<void>;
 }
@@ -37,7 +44,7 @@ const SubscriptionContext = createContext<SubscriptionState>({
   loading: true,
   error: null,
   offerings: null,
-  purchase: async () => false,
+  purchase: async () => 'failed',
   restore: async () => false,
   refresh: async () => {},
 });
@@ -142,18 +149,20 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   }, [loading]); // re-attach after init completes
 
   // ── Purchase ──
-  const purchase = useCallback(async (pkg: PurchasesPackage): Promise<boolean> => {
+  const purchase = useCallback(async (pkg: PurchasesPackage): Promise<PurchaseResult> => {
     try {
       setError(null);
       const { customerInfo } = await Purchases.purchasePackage(pkg);
       setStatus(statusFromCustomerInfo(customerInfo));
-      return typeof customerInfo.entitlements.active['pro'] !== 'undefined';
+      return typeof customerInfo.entitlements.active[ENTITLEMENT_ID] !== 'undefined'
+        ? 'unlocked'
+        : 'not_unlocked';
     } catch (e: unknown) {
       // User cancelled = not an error
       const err = e as { userCancelled?: boolean; message?: string };
-      if (err.userCancelled) return false;
+      if (err.userCancelled) return 'cancelled';
       setError(err.message ?? 'Purchase failed');
-      return false;
+      return 'failed';
     }
   }, []);
 
@@ -163,7 +172,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       setError(null);
       const info = await Purchases.restorePurchases();
       setStatus(statusFromCustomerInfo(info));
-      return typeof info.entitlements.active['pro'] !== 'undefined';
+      return typeof info.entitlements.active[ENTITLEMENT_ID] !== 'undefined';
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Restore failed');
       return false;

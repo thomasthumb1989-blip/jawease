@@ -45,7 +45,7 @@ export default function ReminderScreen() {
 
     const preset = presets.find((p) => p.key === selectedPreset);
     await saveReminder(finalStatus === 'granted', preset?.time);
-    router.push('/onboarding/email');
+    router.push('/paywall?mode=onboarding');
   };
 
   return (

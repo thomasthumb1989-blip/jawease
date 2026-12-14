@@ -13,10 +13,16 @@
       "android": { "buildType": "apk" },
       "ios": { "distribution": "internal" }
     },
+    "simulator": {
+      "developmentClient": false,
+      "distribution": "internal",
+      "environment": "production",
+      "ios": { "simulator": true, "image": "macos-tahoe-26.4-xcode-26.4" }
+    },
     "production": {
       "autoIncrement": true,
       "android": { "buildType": "app-bundle" },
-      "ios": {}
+      "ios": { "image": "macos-tahoe-26.4-xcode-26.4" }
     }
   }
 }

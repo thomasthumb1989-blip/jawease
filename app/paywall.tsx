@@ -6,6 +6,7 @@ import {
   Text,
   ScrollView,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +22,7 @@ import * as Haptics from 'expo-haptics';
 import { PACKAGE_TYPE, type PurchasesPackage } from 'react-native-purchases';
 import { useTheme } from '@/src/hooks/useTheme';
 import { Strings } from '@/src/constants/strings';
+import { Config } from '@/src/constants/config';
 import { Heading, BodyText, Button, GlassCard, Caption } from '@/src/components/ui';
 import { useOnboarding } from '@/src/hooks/useOnboarding';
 import { useUserContext } from '@/src/contexts/UserContext';
@@ -28,10 +30,10 @@ import { useSubscription } from '@/src/hooks/useSubscription';
 import { trackEvent } from '@/src/utils/analytics';
 
 // ─── Map RevenueCat package identifiers to display ──────
-const PACKAGE_META: Record<string, { label: string; badge?: string; trialTerms: (price: string) => string }> = {
-  $rc_monthly: { label: 'Monthly', trialTerms: (p) => `3-day free trial, then ${p}/mo` },
-  $rc_annual: { label: 'Annual', badge: 'SAVE 50%', trialTerms: (p) => `3-day free trial, then ${p}/yr` },
-  $rc_lifetime: { label: 'Lifetime', trialTerms: () => 'One-time purchase' },
+const PACKAGE_META: Record<string, { label: string; terms: string }> = {
+  $rc_monthly: { label: 'Monthly', terms: Strings.paywall.planTermsMonthly },
+  $rc_annual: { label: 'Annual', terms: Strings.paywall.planTermsAnnual },
+  $rc_lifetime: { label: 'Lifetime', terms: Strings.paywall.planTermsLifetime },
 };
 
 // ─── Benefit row with slide-in ──────────────────────────
@@ -123,6 +125,19 @@ export default function PaywallScreen() {
     return pkgs;
   }, [offerings]);
 
+  // Annual saving badge, worked out from the real App Store prices so it is
+  // true in every country. Rounded down so it can never overstate. No badge
+  // unless both plans are on sale and annual really is cheaper than 12 months.
+  const annualBadge = useMemo<string | undefined>(() => {
+    const monthly = packages?.find((p) => p.packageType === PACKAGE_TYPE.MONTHLY);
+    const annual = packages?.find((p) => p.packageType === PACKAGE_TYPE.ANNUAL);
+    if (!monthly || !annual) return undefined;
+    const fullYear = monthly.product.price * 12;
+    if (!(fullYear > 0) || !(annual.product.price < fullYear)) return undefined;
+    const percent = Math.floor((1 - annual.product.price / fullYear) * 100);
+    return percent >= 1 ? `SAVE ${percent}%` : undefined;
+  }, [packages]);
+
   // True only once the fetch has SETTLED and left us with nothing to sell.
   // The !subLoading gate matters: packages are null during the initial fetch,
   // so without it every user sees the unavailable state flash first.
@@ -199,8 +214,15 @@ export default function PaywallScreen() {
           return;
         }
         const pkg = selectedPackage;
-        const success = await purchase(pkg);
-        if (!success) {
+        const result = await purchase(pkg);
+        if (result === 'not_unlocked') {
+          // The App Store took the purchase but Premium did not come back
+          // active. Never leave a paying user with a silent screen.
+          setErrorMsg(Strings.paywall.paidNotUnlocked);
+          setPurchasing(false);
+          return;
+        }
+        if (result !== 'unlocked') {
           // User cancelled or error — stay on screen
           setPurchasing(false);
           return;
@@ -271,7 +293,7 @@ export default function PaywallScreen() {
     price: string,
     badge: string | undefined,
     packageType: PACKAGE_TYPE,
-    trialTerms: string,
+    terms: string,
   ) => {
     // Highlight is driven by the same discriminator as the purchase lookup, so
     // the highlighted card and the charged package cannot diverge.
@@ -316,7 +338,7 @@ export default function PaywallScreen() {
           {price}
         </Text>
         <Text style={{ fontSize: 11, color: theme.textMuted, textAlign: 'center' }}>
-          {trialTerms}
+          {terms}
         </Text>
       </Pressable>
     );
@@ -393,23 +415,24 @@ export default function PaywallScreen() {
               {packages?.map((pkg: PurchasesPackage) => {
                 const meta = PACKAGE_META[pkg.identifier] ?? {
                   label: pkg.packageType ?? pkg.identifier,
-                  trialTerms: () => '',
+                  terms: '',
                 };
                 return renderPlanCard(
                   pkg.identifier,
                   meta.label,
                   pkg.product.priceString,
-                  meta.badge,
+                  pkg.packageType === PACKAGE_TYPE.ANNUAL ? annualBadge : undefined,
                   pkg.packageType,
-                  meta.trialTerms(pkg.product.priceString),
+                  meta.terms,
                 );
               })}
             </View>
           )}
 
-          {/* Renewal terms reference "the price shown above" — hide them when
-              no price is shown. */}
-          {!refreshing && !productsUnavailable && (
+          {/* Payment terms for the SELECTED plan. They reference "the price
+              shown above", so hide them when no price is shown. Lifetime gets
+              its own one-off wording — renewal text must never sit under it. */}
+          {!refreshing && !productsUnavailable && selectedPackage && (
             <Text
               style={{
                 fontSize: 12,
@@ -418,10 +441,9 @@ export default function PaywallScreen() {
                 paddingHorizontal: 16,
               }}
             >
-              After your 3-day free trial, your subscription will automatically
-              renew at the price shown above. Cancel anytime in Settings {'>'}{' '}
-              Apple ID {'>'} Subscriptions at least 24 hours before the current
-              period ends. Payment is charged to your Apple ID account.
+              {selectedPackage.packageType === PACKAGE_TYPE.LIFETIME
+                ? Strings.paywall.lifetimeTerms
+                : Strings.paywall.subscriptionTerms}
             </Text>
           )}
 
@@ -473,6 +495,28 @@ export default function PaywallScreen() {
               {restoring ? Strings.common.restoring : Strings.onboarding.paywallRestore}
             </Text>
           </Pressable>
+          {/* Legal links — always visible, including when plans fail to load. */}
+          <View style={styles.legalRow}>
+            <Pressable
+              onPress={() => Linking.openURL(Config.legal.termsUrl)}
+              accessibilityRole="link"
+              hitSlop={8}
+            >
+              <Text style={[styles.legalText, { color: theme.textMuted }]}>
+                {Strings.settings.termsOfService}
+              </Text>
+            </Pressable>
+            <Text style={{ fontSize: 13, color: theme.textMuted }}>·</Text>
+            <Pressable
+              onPress={() => Linking.openURL(Config.legal.privacyUrl)}
+              accessibilityRole="link"
+              hitSlop={8}
+            >
+              <Text style={[styles.legalText, { color: theme.textMuted }]}>
+                {Strings.settings.privacyPolicy}
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </SafeAreaView>
     </LinearGradient>
@@ -526,4 +570,11 @@ const styles = StyleSheet.create({
   footer: { padding: 24, paddingTop: 8, gap: 12 },
   restoreButton: { alignItems: 'center', paddingVertical: 8 },
   restoreText: { fontSize: 14 },
+  legalRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 10,
+  },
+  legalText: { fontSize: 13, textDecorationLine: 'underline' },
 });

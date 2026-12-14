@@ -11,17 +11,17 @@ JawEase helps people with TMJ (temporomandibular joint) pain through daily guide
 2. Select 2-3 symptoms (e.g. Jaw pain, Teeth grinding)
 3. Set baseline pain level by dragging the orb up/down
 4. Set a reminder time
-5. Enter any email address (e.g. test@example.com)
-6. Paywall appears — dismiss via X to enter Preview Mode, or start free trial
-7. Today tab: tap "Start Routine" for guided exercises
-8. Exercise flow: countdown, timer, rest periods, completion with pain log
-9. Exercises tab: browse 8 exercises, filter by category, expand for details
-10. Progress tab: pain trend, streak, calendar heatmap, insights
-11. Settings: change preferences, toggle reminders, export report, manage subscription
+5. Paywall appears — dismiss via X to continue with the free version, or choose a plan
+6. Today tab: tap "Start Routine" for guided exercises
+7. Exercise flow: countdown, timer, rest periods, completion with pain log
+8. Exercises tab: browse 8 exercises, filter by category, expand for details
+9. Progress tab: pain trend, streak, calendar heatmap, insights
+10. Settings: change preferences, toggle reminders, export report, manage subscription
 
 ## Notes:
 - No login required — all data stored locally on device
-- Email used only for progress reports via Resend (transactional email)
+- No email address is collected and the app sends no emails
 - No external AI services — all insights computed on-device
 - Supports light and dark mode
-- Restore Purchases available in Settings
+- Restore Purchases available on the paywall and in Settings
+- Terms of Service and Privacy Policy links are on the paywall and in Settings

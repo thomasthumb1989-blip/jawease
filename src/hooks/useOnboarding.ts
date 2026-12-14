@@ -21,10 +21,6 @@ export function useOnboarding() {
     await updateProfile({ reminderEnabled, reminderTime });
   };
 
-  const saveEmail = async (email: string) => {
-    await updateProfile({ email });
-  };
-
   const completeOnboarding = async () => {
     await updateProfile({ createdAt: new Date().toISOString() });
     await setOnboardingComplete(true);
@@ -35,7 +31,6 @@ export function useOnboarding() {
     saveSymptoms,
     saveBaseline,
     saveReminder,
-    saveEmail,
     completeOnboarding,
   };
 }

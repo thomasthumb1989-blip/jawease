@@ -29,19 +29,11 @@ export const Strings = {
     reminderEvening: 'Evening (7:00 PM)',
     reminderCustom: 'Choose a time',
     reminderDenied: 'You can enable notifications later in Settings.',
-    emailTitle: 'Stay on track',
-    emailSubtext: "We'll send weekly progress summaries and exercise tips",
-    emailCaption: 'No spam. Unsubscribe anytime.',
-    emailPlaceholder: 'your@email.com',
-    emailLabel: 'Email address',
-    emailCta: 'Continue',
-    emailSkip: 'Skip for now',
     paywallHeading: 'Your personalised plan is ready',
     paywallBenefits: [
       'Unlimited guided exercises',
       'Advanced pain analytics & insights',
       'Personalised exercise routines',
-      'Weekly progress reports',
       'Priority support',
     ],
     paywallCta: 'Continue',
@@ -63,10 +55,24 @@ export const Strings = {
     retrying: 'Loading...',
     // Shown in place of the raw SDK error string, which must never reach the UI.
     purchaseFailed: 'The App Store couldn’t complete that. Please try again.',
+    // The purchase completed but Premium did not unlock. Must not say "try
+    // again" — the user has already paid.
+    paidNotUnlocked:
+      'Your purchase went through, but Premium hasn’t unlocked yet. Tap Restore Purchases below.',
     // Onboarding-mode escape when plans cannot load — must be obvious, not an X.
     continueWithoutPlan: 'Continue without subscribing',
     // Upgrade-mode escape when plans cannot load.
     dismissUnavailable: 'Not now',
+    // Per-plan line under the price. Deliberately no trial wording: nothing
+    // here may promise an offer the App Store has not confirmed.
+    planTermsMonthly: 'Renews monthly',
+    planTermsAnnual: 'Renews yearly',
+    planTermsLifetime: 'One-time purchase',
+    // Shown under the plans for whichever plan is selected.
+    subscriptionTerms:
+      'This subscription renews automatically at the price shown above unless cancelled at least 24 hours before the end of the current period. Payment is charged to your Apple ID account. Manage or cancel in Settings > Apple ID > Subscriptions.',
+    lifetimeTerms:
+      'Lifetime is a single payment charged to your Apple ID account. It does not renew.',
   },
   symptoms: {
     jaw_pain: 'Jaw Pain',

@@ -51,10 +51,8 @@ import {
 import { generateReport } from '@/src/utils/report';
 import type { Symptom, Difficulty } from '@/src/types';
 
-const PRIVACY_URL =
-  'https://thomasthumb1989-blip.github.io/jawease/privacy.html';
-const TERMS_URL =
-  'https://thomasthumb1989-blip.github.io/jawease/terms.html';
+const PRIVACY_URL = Config.legal.privacyUrl;
+const TERMS_URL = Config.legal.termsUrl;
 
 const symptomKeys = Object.keys(Strings.symptoms) as Symptom[];
 

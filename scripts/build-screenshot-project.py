@@ -81,8 +81,8 @@ SLIDES = [
     {
         "key": "paywall",
         "file": "paywall.png",
-        "headline": "Start Your Free Trial",
-        "subtitle": "3 days free, cancel anytime",
+        "headline": "Unlock Your Full Plan",
+        "subtitle": "Monthly, yearly or lifetime",
         "layout": "A",
         "gradientAngle": 180,
         "gradientStops": [
